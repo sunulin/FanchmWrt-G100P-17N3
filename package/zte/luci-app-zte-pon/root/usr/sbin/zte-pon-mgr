@@ -1307,6 +1307,7 @@ cmd_bind_wan() {
 			uci set network.wan6='interface'
 		fi
 		uci -q delete network.wan6.ifname 2>/dev/null || true
+		uci -q delete network.wan6.disabled 2>/dev/null || true
 		uci set network.wan6.proto='dhcpv6'
 		uci set network.wan6.device='@wan'
 		uci set network.wan6.auto='1'
@@ -1316,6 +1317,11 @@ cmd_bind_wan() {
 		wan6_dev_cur="$(uci -q get network.wan6.device 2>/dev/null || uci -q get network.wan6.ifname 2>/dev/null || true)"
 		if [ "$wan6_dev_cur" = "@wan" ] || { [ -n "$old_wan_dev" ] && [ "$wan6_dev_cur" = "$old_wan_dev" ]; } || [ "$wan6_dev_cur" = "$target_dev" ]; then
 			uci set network.wan6.auto='0'
+			# Releasing @wan restores automatic DHCPv6 only for manual PPP IPv6.
+			if [ "$proto" = "pppoe" ] && [ "$wan6_dev_cur" = "@wan" ] &&
+			   [ "$(uci -q get network.wan.ipv6 2>/dev/null || true)" = "1" ]; then
+				uci set network.wan.ipv6='auto'
+			fi
 		fi
 	elif [ "$(uci -q get network.wan6 2>/dev/null || true)" = "interface" ]; then
 		wan6_dev_cur="$(uci -q get network.wan6.device 2>/dev/null || uci -q get network.wan6.ifname 2>/dev/null || true)"
@@ -1323,6 +1329,12 @@ cmd_bind_wan() {
 		   { [ "$wan6_dev_cur" = "@wan" ] || [ "$wan6_dev_cur" = "$target_dev" ]; }; then
 			wan6_bound_json="true"
 		fi
+	fi
+
+	# ppp.sh treats missing/auto ipv6 as AUTOIPV6, creating a second
+	# DHCPv6 client (wan_6) on the same PPP device as explicit wan6.
+	if [ "$proto" = "pppoe" ] && [ "$wan6_bound_json" = "true" ]; then
+		uci set network.wan.ipv6='1'
 	fi
 
 	uci commit network

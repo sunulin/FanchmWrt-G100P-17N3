@@ -1,0 +1,37 @@
+# ============================================================
+# FanchmWrt G100P-17N3 定制补丁：追加软件源
+# 基线：destan19/zwrt-g100s-fcm 分支 zwrt-fcm-25.12
+#       （ImmortalWrt v25.12.1 + Linux 7.3, FanchmWrt patch）
+# 目标机型：zte_g100s-17n3（兼容 G100P-17N3, 512M）
+#
+# 说明：feeds.conf.default 已含 immortalwrt/packages、fxfall/luci、
+#       fanchmwrt/fanchmwrt-packages，其中已提供：
+#         smartdns / mosdns / adguardhome / tailscale / zerotier /
+#         p910nd / sing-box / xray-core / luci-app-passwall /
+#         luci-app-smartdns / luci-app-adguardhome /
+#         luci-app-tailscale-community / luci-app-zerotier /
+#         luci-app-p910nd / luci-app-ttyd(终端)
+#       故下面只追加这些源里没有的包。
+# ============================================================
+
+# --- Passwall 核心库（fxfall/luci 已有 luci-app-passwall 界面，缺核心包）---
+# 注意：只加 packages 核心库，不加 passwall 的 luci feed，避免与 fxfall/luci
+#       自带的 luci-app-passwall 重复定义造成 Kconfig 循环依赖。
+src-git passwall_core https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git;main
+
+# --- 虚拟组网 / 内网穿透 ---
+src-git vnt https://github.com/lmq8267/luci-app-vnt.git;1.2.16
+src-git easytier https://github.com/EasyTier/luci-app-easytier.git;main
+
+# --- DNS：mosdns 的 LuCI 界面（immortalwrt/fxfall 源都没有，必须加）---
+#     分支 v5，Go 需 1.25+。内核包用本源的即可（与 immortalwrt 的 mosdns 同名，
+#     feeds install 时后装的 passwall_core/mosdns 源会覆盖，config 只勾选一次）。
+src-git mosdns_luci https://github.com/sbwml/luci-app-mosdns.git;v5
+
+# --- 其它工具 / 主题 ---
+src-git lucky https://github.com/sirpdboy/luci-app-lucky.git;main
+src-git virtualhere https://github.com/altman08/luci-app-virtualhere.git;main
+src-git vantage https://github.com/anothaDev/luci-theme-vantage.git;main
+
+# 注：wireguard/ZeroTier/tailscale 核心在 immortalwrt/packages 已有；
+#     wireguard 的 LuCI(proto) 从 openwrt/luci 注入（见 02-inject-wireguard.sh）。

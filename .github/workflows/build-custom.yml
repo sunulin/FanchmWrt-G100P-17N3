@@ -53,12 +53,16 @@ jobs:
             qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo uglifyjs \
             upx-ucl unzip wget xmlto xxd xz-utils zlib1g-dev zstd
 
-      # mosdns v5 需要 Go 1.25+
-      - name: Setup Go 1.25
+      # mosdns v5 需要 Go 1.25+；v2ray-plugin v5.57.0 要求 go >= 1.26.11。
+      # OpenWrt golang-package.mk 强制 GOTOOLCHAIN=local，feed 自带 1.26 补丁版不够。
+      - name: Setup Go 1.27.1
         uses: actions/setup-go@v5
         with:
-          go-version: '1.25'
+          go-version: '1.27.1'
           cache: false
+
+      - name: Setup Rust musl target
+        run: rustup target add aarch64-unknown-linux-musl
 
       - name: Apply custom patches
         run: |
@@ -72,6 +76,7 @@ jobs:
           set -euo pipefail
           ./scripts/feeds update -a
           ./scripts/feeds install -a
+          bash custom-patches/03-scripts/07-use-go-127.sh "$PWD"
           # feeds install 会重建软链，feeds 后再次中和 DNS uci-defaults
           bash custom-patches/03-scripts/03-deploy-dns-guard.sh "$PWD" "$PWD/custom-patches"
 
@@ -99,7 +104,7 @@ jobs:
           ram_jobs=$(awk '/^MemTotal:/ {print int($2 / 2200000)}' /proc/meminfo)
           (( jobs > ram_jobs )) && jobs=$ram_jobs
           (( jobs < 1 )) && jobs=1
-          make -j"$jobs" || make -j1
+          make -j"$jobs" || make -j1 V=s
 
       - name: Stage custom artifacts
         run: |

@@ -39,7 +39,7 @@
 1. **kmod-tun 循环依赖**：FanchmWrt 与 FerroOS 一样用 `npu-tun` 的 `PROVIDES:=kmod-tun` 虚拟顶替，25.12 Kconfig 下会与 78 个 `+kmod-tun` 依赖形成循环依赖（recursive dependency detected），`make defconfig` 失败。`05-fix-kmod-tun.sh` 已修复：把标准 tun 放开为真实包并挂 `+kmod-zte-npu`，删除 npu-tun 虚拟包，`.config` 中 `CONFIG_PACKAGE_kmod-tun=y`。实际加载仍是同一 tun.ko + NPU 驱动，加速路径不变。
 2. **2.5G 口 label**：`06-2g5-to-wan.sh` 幂等修改 DTS，只改 `&nppt` 节点（RTL8221B）与其 LED，不动 4 个千兆口。
 3. **DNS 装而不跑**：构建期中和一个 DNS 包改写 dnsmasq 的 uci-defaults；运行期 `dns-guard` 强制 dnsmasq 独占 53，三个服务保持 disable。将来要用时手动 enable 并配转发链。
-4. **Go 版本**：mosdns v5 需要 Go 1.25+（workflow 已配）。
+4. **Go 版本**：mosdns v5 需要 Go 1.25+，v2ray-plugin v5.57.0 要求 Go >= 1.26.11；feed 默认 1.26 补丁版不足且 `GOTOOLCHAIN=local`。CI 用 `07-use-go-127.sh` 切到 1.27.1。
 5. **VirtualHere**：`luci-app-virtualhere` 只是管理界面，二进制需自行部署（官方闭源）。
 
 ## 目录结构
@@ -56,7 +56,8 @@ FanchmWrt-patches/
 │   ├── 02-inject-wireguard.sh          # wireguard 注入
 │   ├── 03-deploy-dns-guard.sh          # DNS guard 部署（FanchmWrt 适配）
 │   ├── 05-fix-kmod-tun.sh              # kmod-tun 循环依赖修复
-│   └── 06-2g5-to-wan.sh                # 2.5G 口改 WAN
+│   ├── 06-2g5-to-wan.sh                # 2.5G 口改 WAN
+│   └── 07-use-go-127.sh                # 目标 Go 工具链切到 1.27
 ├── 04-dns-guard/
 │   ├── Makefile
 │   └── 99-dns-guard
@@ -84,7 +85,7 @@ make defconfig && make -j4
 ## GitHub 自动编译与跟随上游
 
 workflow `build-custom.yml` 放到 `.github/workflows/`，push main 或手动触发即出包：
-- checkout → 装依赖 → Go 1.25 → 应用补丁（含 2.5G 改 WAN）→ feeds → 3 行 config + 定制包 → make defconfig → 编译 → 上传 artifact（sysupgrade.bin + initramfs.itb + SHA256SUMS）
+- checkout → 装依赖 → Go 1.27.1 → 应用补丁（含 2.5G 改 WAN）→ feeds → 切 Go 1.27 → 3 行 config + 定制包 → make defconfig → 编译 → 上传 artifact（sysupgrade.bin + initramfs.itb + SHA256SUMS）
 
 跟随上游：`05-github/sync-upstream.sh`（fetch upstream/zwrt-fcm-25.12 → merge → push → 自动重编）。核心原则：补丁改动永不 commit 进源码树的受跟踪文件，CI 每次全新 checkout 后临时注入，只把 `custom-patches/` 和 workflow 作为新增文件提交，合并上游零冲突。
 

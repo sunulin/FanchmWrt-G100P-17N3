@@ -9,7 +9,8 @@ on:
     branches: [ main ]
 
 permissions:
-  contents: read
+  # 需要在编译成功后自动创建 Release / tag，故须 write（原 read 无法发布）。
+  contents: write
 
 concurrency:
   group: custom-build-${{ github.ref }}
@@ -137,3 +138,42 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
+
+      # 每次成功编译自动发 Release：固件长期留存，不再受 Artifact 30 天过期限制。
+      # 只发布 g100s-17n3 的 sysupgrade.bin / initramfs.itb + SHA256SUMS.txt，
+      # 不发布无关 apk / 其它机型包。tag 用短 sha，稳定可追溯。
+      - name: Publish Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/custom-out"
+          tag="g100s-17n3-$(echo '${{ github.sha }}' | cut -c1-12)"
+          title="FanchmWrt G100S-17N3 (${{ github.sha }})"
+
+          bin=$(find "$out" -maxdepth 1 -type f -name '*g100s-17n3*squashfs-sysupgrade.bin' -print -quit)
+          itb=$(find "$out" -maxdepth 1 -type f -name '*g100s-17n3*initramfs*.itb' -print -quit)
+          test -n "$bin"  || { echo "::error::未找到 g100s-17n3 的 sysupgrade.bin"; exit 1; }
+          test -n "$itb"  || { echo "::error::未找到 g100s-17n3 的 initramfs.itb"; exit 1; }
+          echo "==> 将发布到 Release $tag:"
+          ls -lh "$bin" "$itb" "$out"/SHA256SUMS.txt
+
+          # 重跑同一 commit 时先删旧 tag/release，保证幂等
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release delete "$tag" --yes --cleanup-tag
+          fi
+
+          notes="$RUNNER_TEMP/release-notes.md"
+          {
+            echo "自动构建：FanchmWrt / ZTE G100S-17N3 (512M)."
+            echo
+            echo "固件: $(basename "$bin")"
+            echo "RAM 过渡包: $(basename "$itb")"
+            echo "校验: SHA256SUMS.txt (sha256sum -c 校验通过)"
+            echo "来源 run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "设备提醒: 仅使用文件名含 g100s-17n3 的 sysupgrade.bin，勿用 P/256M/17n6 的包。"
+          } > "$notes"
+
+          gh release create "$tag" "$bin" "$itb" "$out"/SHA256SUMS.txt \
+            --title "$title" \
+            --notes-file "$notes"

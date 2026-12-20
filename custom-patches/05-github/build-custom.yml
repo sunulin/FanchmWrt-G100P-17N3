@@ -120,7 +120,9 @@ jobs:
           out="$RUNNER_TEMP/custom-out"
           mkdir -p "$out"
           echo "==> 产物列表:"
-          ls -lh "$target"/* 2>/dev/null | head -40
+          # 不能用 `ls "$target"/* | head -40`：`$target` 含 packages 子目录会列出
+          # 几百个 apk，head 提前关管道会让 ls 收到 SIGPIPE，在 pipefail 下整步失败。
+          ls -lh "$target"/*sysupgrade.bin "$target"/*initramfs*.itb
           cp "$target"/*squashfs-sysupgrade.bin "$out"/ 2>/dev/null || true
           cp "$target"/*initramfs*.itb "$out"/ 2>/dev/null || true
           (cd "$out" && sha256sum * > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)

@@ -83,6 +83,9 @@ jobs:
           bash custom-patches/03-scripts/09-fix-rust.sh "$PWD"
           # feeds install 会重建软链，feeds 后再次中和 DNS uci-defaults
           bash custom-patches/03-scripts/03-deploy-dns-guard.sh "$PWD" "$PWD/custom-patches"
+          # mosdns 核心包（immortalwrt 5.3.3）与 luci 包都提供 /etc/init.d/mosdns，
+          # apk 装包报文件冲突；删除 luci 那份，保留核心包的 init
+          bash custom-patches/03-scripts/10-fix-mosdns-init.sh "$PWD"
 
           go_root=$(go env GOROOT)
           test -x "$go_root/bin/go"

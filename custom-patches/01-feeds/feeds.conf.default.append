@@ -3,7 +3,6 @@
 # 基线：destan19/zwrt-g100s-fcm 分支 zwrt-fcm-25.12
 #       （ImmortalWrt v25.12.1 + Linux 7.3, FanchmWrt patch）
 # 目标机型：zte_g100s-17n3（兼容 G100P-17N3, 512M）
-#
 # 说明：feeds.conf.default 已含 immortalwrt/packages、fxfall/luci、
 #       fanchmwrt/fanchmwrt-packages，其中已提供：
 #         smartdns / mosdns / adguardhome / tailscale / zerotier /

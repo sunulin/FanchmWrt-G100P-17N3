@@ -100,7 +100,7 @@ jobs:
           grep -Fxq 'CONFIG_TARGET_zte_zx279133_DEVICE_zte_g100s-17n3=y' .config
           grep -Fxq 'CONFIG_PACKAGE_kmod-tun=y' .config
           grep -Fxq 'CONFIG_PACKAGE_luci-app-passwall=y' .config
-          grep -E '^CONFIG_PACKAGE_(luci-app-vnt|luci-app-easytier|luci-app-adguardhome|luci-theme-vantage|tailscale|luci-app-mosdns)=y$' .config || true
+          grep -E '^CONFIG_PACKAGE_(luci-app-vnt|luci-app-easytier|luci-app-adguardhome|tailscale|luci-app-mosdns)=y$' .config || true
 
           make -j4 download
 

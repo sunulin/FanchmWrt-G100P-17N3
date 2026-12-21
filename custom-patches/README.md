@@ -23,7 +23,8 @@
 | | VirtualHere | 新增源 altman08/luci-app-virtualhere | 仅界面，二进制自部署 |
 | | p910nd | immortalwrt/packages 已有 | 编译 |
 | | 终端 ttyd | fxfall/luci 已有 | 编译 |
-| 主题 | vantage | 新增源 anothaDev/luci-theme-vantage | 编译 |
+
+> vantage 主题已按用户要求移除，不再新增其源 / 勾选。
 
 已按前次决定移除：OFA 行为管理、eMMC 健康监测（G100P 是 NAND，无 eMMC 设备）。
 

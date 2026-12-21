@@ -30,7 +30,6 @@ src-git mosdns_luci https://github.com/sbwml/luci-app-mosdns.git;v5
 # --- 其它工具 / 主题 ---
 src-git lucky https://github.com/sirpdboy/luci-app-lucky.git;main
 src-git virtualhere https://github.com/altman08/luci-app-virtualhere.git;main
-src-git vantage https://github.com/anothaDev/luci-theme-vantage.git;main
 
 # 注：wireguard/ZeroTier/tailscale 核心在 immortalwrt/packages 已有；
 #     wireguard 的 LuCI(proto) 从 openwrt/luci 注入（见 02-inject-wireguard.sh）。
